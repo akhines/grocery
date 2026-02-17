@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Grocery Master List</title>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .bogo-item { animation: pulse-yellow 2s ease-in-out infinite; }
+    @keyframes pulse-yellow { 0%, 100% { background-color: #FFF9C4; } 50% { background-color: #FFF59D; } }
+    .recording { animation: pulse-red 1s ease-in-out infinite; }
+    @keyframes pulse-red { 0%, 100% { background-color: #EF5350; } 50% { background-color: #F44336; } }
+  </style>
+</head>
+<body class="bg-gray-50">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    // Initial grocery data from your orders
+    const initialGroceries = [
+      // PRODUCE
+      { id: 1, name: "Organic Bananas", category: "Produce", store: "Publix", isBogo: false, notes: "~2-3 lb" },
+      { id: 2, name: "Hass Avocado", category: "Produce", store: "Publix", isBogo: true, notes: "Buy 5 when BOGO" },
+      { id: 3, name: "Organic Honeycrisp Apple", category: "Produce", store: "Publix", isBogo: false, notes: "" },
+      { id: 4, name: "GreenWise Organic Whole California Carrots", category: "Produce", store: "Publix", isBogo: false, notes: "" },
+      { id: 5, name: "Cilantro", category: "Produce", store: "Publix", isBogo: false, notes: "" },
+      { id: 6, name: "Organic Blueberries", category: "Produce", store: "Publix", isBogo: true, notes: "Stock up when BOGO" },
+      { id: 7, name: "Yukon Gold Potato Bag", category: "Produce", store: "Publix", isBogo: false, notes: "" },
+      
+      // MEAT & PROTEIN
+      { id: 8, name: "GreenWise Boneless Skinless Chicken Breast", category: "Meat & Protein", store: "Publix", isBogo: true, notes: "Buy extra & freeze" },
+      { id: 9, name: "GreenWise Chicken Thighs, Antibiotic-Free", category: "Meat & Protein", store: "Publix", isBogo: true, notes: "" },
+      { id: 10, name: "Publix Chicken All Natural Boneless Skinless Thighs", category: "Meat & Protein", store: "Publix", isBogo: false, notes: "" },
+      { id: 11, name: "Perdue Chicken Breast Tenders, Breaded", category: "Meat & Protein", store: "Publix", isBogo: false, notes: "" },
+      { id: 12, name: "Applegate Gluten-Free Chicken Nuggets", category: "Meat & Protein", store: "Publix", isBogo: false, notes: "" },
+      { id: 13, name: "Publix Chicken Wingettes", category: "Meat & Protein", store: "Publix", isBogo: true, notes: "Great BOGO deal" },
+      { id: 14, name: "Publix Lemon Pepper Oven Roasted Chicken", category: "Meat & Protein", store: "Publix", isBogo: true, notes: "" },
+      { id: 15, name: "Publix Chuck Short Ribs, USDA Choice", category: "Meat & Protein", store: "Publix", isBogo: false, notes: "By weight" },
+      { id: 16, name: "Pete & Gerry's Pasture Raised Eggs", category: "Meat & Protein", store: "Publix", isBogo: false, notes: "" },
+      { id: 17, name: "Petite Filet Mignon Steak, Choice Angus Beef", category: "Meat & Protein", store: "Walmart", isBogo: false, notes: "By weight" },
+      { id: 18, name: "Ribeye Steak, Choice Angus Beef", category: "Meat & Protein", store: "Walmart", isBogo: false, notes: "By weight" },
+      { id: 19, name: "Perdue Harvestland Organic Boneless Chicken Breast", category: "Meat & Protein", store: "Walmart", isBogo: false, notes: "" },
+      
+      // DAIRY & CHEESE
+      { id: 20, name: "Kerrygold Grass-Fed Pure Irish Salted Butter", category: "Dairy & Cheese", store: "Publix", isBogo: true, notes: "Stock up when BOGO" },
+      { id: 21, name: "Chobani Nonfat Vanilla Greek Yogurt 4-Pack", category: "Dairy & Cheese", store: "Publix", isBogo: true, notes: "" },
+      { id: 22, name: "Sargento Light String Cheese, 12-count", category: "Dairy & Cheese", store: "Walmart", isBogo: true, notes: "BOGO at Publix" },
+      { id: 23, name: "Sargento Colby-Jack Snack Sticks, 12-count", category: "Dairy & Cheese", store: "Walmart", isBogo: true, notes: "BOGO at Publix" },
+      { id: 24, name: "Sargento Natural Colby-Jack Sliced Cheese", category: "Dairy & Cheese", store: "Publix", isBogo: false, notes: "" },
+      { id: 25, name: "Sargento Shredded 4-Cheese Mexican", category: "Dairy & Cheese", store: "Publix", isBogo: false, notes: "" },
+      
+      // BREAD & BAKERY
+      { id: 26, name: "Martin's Sandwich Potato Bread", category: "Bread & Bakery", store: "Publix", isBogo: true, notes: "Buy both when BOGO" },
+      { id: 27, name: "Hero Flour Tortillas", category: "Bread & Bakery", store: "Publix", isBogo: false, notes: "" },
+      { id: 28, name: "Hero Classic White Bread", category: "Bread & Bakery", store: "Publix", isBogo: false, notes: "" },
+      { id: 29, name: "Food for Life Bread", category: "Bread & Bakery", store: "Publix", isBogo: false, notes: "" },
+      
+      // FROZEN
+      { id: 30, name: "GreenWise Organic Three Cheese Pizza", category: "Frozen", store: "Publix", isBogo: true, notes: "Stock up when BOGO" },
+      { id: 31, name: "Haagen-Dazs Vanilla Bean Ice Cream", category: "Frozen", store: "Publix", isBogo: true, notes: "Buy all 4 flavors" },
+      { id: 32, name: "Haagen-Dazs Chocolate Ice Cream", category: "Frozen", store: "Publix", isBogo: true, notes: "Buy all 4 flavors" },
+      { id: 33, name: "Haagen-Dazs Chocolate Chip Cookie Dough Ice Cream", category: "Frozen", store: "Publix", isBogo: true, notes: "Buy all 4 flavors" },
+      { id: 34, name: "Haagen-Dazs Cookies & Cream Ice Cream", category: "Frozen", store: "Publix", isBogo: true, notes: "Buy all 4 flavors" },
+      { id: 35, name: "Sweet Loren's Chocolate Chunk Cookie Dough GF Vegan", category: "Frozen", store: "Publix", isBogo: true, notes: "" },
+      { id: 36, name: "JonnyPops Organic Rainbow Fruit Stacks", category: "Frozen", store: "Publix", isBogo: false, notes: "" },
+      { id: 37, name: "Sukhi's Indian Chicken Tikka Masala Samosas", category: "Frozen", store: "Publix", isBogo: false, notes: "" },
+      
+      // SNACKS
+      { id: 38, name: "Simple Mills Almond Flour Crackers, Sea Salt", category: "Snacks & Crackers", store: "Walmart", isBogo: false, notes: "" },
+      { id: 39, name: "Simple Mills Seed & Nut Flour Sweet Thins, Honey Cinnamon", category: "Snacks & Crackers", store: "Walmart", isBogo: false, notes: "" },
+      { id: 40, name: "Simple Mills Cheddar Pop Mmms", category: "Snacks & Crackers", store: "Walmart", isBogo: false, notes: "" },
+      { id: 41, name: "Simple Mills Chocolate Chip Crunchy Cookies", category: "Snacks & Crackers", store: "Walmart", isBogo: false, notes: "" },
+      { id: 42, name: "Simple Mills Nut Butter Sandwich Cookies", category: "Snacks & Crackers", store: "Walmart", isBogo: false, notes: "" },
+      { id: 43, name: "Late July Blue Corn Organic Tortilla Chips", category: "Snacks & Crackers", store: "Walmart", isBogo: false, notes: "" },
+      { id: 44, name: "Xochitl Organic Mexican Blue Corn Tortilla Chips", category: "Snacks & Crackers", store: "Publix", isBogo: true, notes: "" },
+      { id: 45, name: "Annie's Organic Original Cheddar Bunnies", category: "Snacks & Crackers", store: "Publix", isBogo: true, notes: "" },
+      { id: 46, name: "Annie's Organic Chocolate Bunny Graham Snacks", category: "Snacks & Crackers", store: "Publix", isBogo: true, notes: "" },
+      { id: 47, name: "MadeGood Mornings Organic Chocolate Banana Oat Cups", category: "Snacks & Crackers", store: "Walmart", isBogo: false, notes: "" },
+      { id: 48, name: "MadeGood Chocolate Chip Granola Bars, 12-count", category: "Snacks & Crackers", store: "Walmart", isBogo: false, notes: "" },
+      { id: 49, name: "MadeGood Chocolate Chip Granola Minis, 5-pack", category: "Snacks & Crackers", store: "Walmart", isBogo: false, notes: "" },
+      { id: 50, name: "Zbar Chocolate Brownie Soft Baked Bars, 6-ct", category: "Snacks & Crackers", store: "Walmart", isBogo: false, notes: "" },
+      { id: 51, name: "Kodiak Protein Oatmeal Chocolate Chip No-Bake Ball Mix", category: "Snacks & Crackers", store: "Walmart", isBogo: false, notes: "" },
+      { id: 52, name: "Sensible Portions Sea Salt Vegetable & Potato Snack", category: "Snacks & Crackers", store: "Publix", isBogo: false, notes: "" },
+      { id: 53, name: "Cascadian Farm Organic Dark Chocolate Almond Granola", category: "Snacks & Crackers", store: "Publix", isBogo: true, notes: "Appears frequently" },
+      { id: 54, name: "Snyder's of Hanover Mini Pretzels", category: "Snacks & Crackers", store: "Publix", isBogo: true, notes: "" },
+      { id: 55, name: "Boulder Canyon Kettle Chips, Classic Sea Salt, Avocado Oil", category: "Snacks & Crackers", store: "Publix", isBogo: false, notes: "" },
+      { id: 56, name: "Tate's Bake Shop Chocolate Chip Cookies", category: "Snacks & Crackers", store: "Publix", isBogo: false, notes: "" },
+      { id: 57, name: "Perfect Bar Mini Chocolate Peanut Butter Protein Bar", category: "Snacks & Crackers", store: "Publix", isBogo: true, notes: "" },
+      
+      // PANTRY
+      { id: 58, name: "King Arthur Organic Unbleached Bread Flour, 5 lb", category: "Pantry & Cooking", store: "Walmart", isBogo: false, notes: "" },
+      { id: 59, name: "Bob's Red Mill Organic All-Purpose Flour, 5 lb", category: "Pantry & Cooking", store: "Walmart", isBogo: false, notes: "" },
+      { id: 60, name: "Great Value Organic Italian Seasoning", category: "Pantry & Cooking", store: "Walmart", isBogo: false, notes: "" },
+      { id: 61, name: "Spice World Organic Garlic, 3-count", category: "Pantry & Cooking", store: "Walmart", isBogo: false, notes: "" },
+      { id: 62, name: "Bertolli Extra Virgin Olive Oil", category: "Pantry & Cooking", store: "Publix", isBogo: true, notes: "Great pantry stock-up" },
+      { id: 63, name: "Golden Blossom Premium Pure Honey", category: "Pantry & Cooking", store: "Publix", isBogo: false, notes: "" },
+      { id: 64, name: "Bear & Burton's x RC Ranch Wagyu Beef Tallow", category: "Pantry & Cooking", store: "Publix", isBogo: false, notes: "Specialty" },
+      
+      // BEVERAGES
+      { id: 65, name: "Yes Way Rosé French Rosé Wine Cans", category: "Beverages & Wine", store: "Publix", isBogo: true, notes: "Stock up when BOGO" },
+      { id: 66, name: "AUSTIN Cabernet Sauvignon, Paso Robles", category: "Beverages & Wine", store: "Publix", isBogo: true, notes: "" },
+      { id: 67, name: "Urgency Cabernet Sauvignon", category: "Beverages & Wine", store: "Publix", isBogo: false, notes: "" },
+      { id: 68, name: "Prati by Louis M. Martini Sonoma Cabernet Sauvignon", category: "Beverages & Wine", store: "Publix", isBogo: true, notes: "" },
+      { id: 69, name: "Caymus Vineyards Cabernet Sauvignon, Napa Valley", category: "Beverages & Wine", store: "Publix", isBogo: true, notes: "Premium!" },
+      { id: 70, name: "New Belgium Fat Tire Ale Beer, 6-Pack", category: "Beverages & Wine", store: "Publix", isBogo: false, notes: "" },
+      
+      // HOUSEHOLD
+      { id: 71, name: "Glad Zipper Gallon Food Storage Bags", category: "Household & Baby", store: "Publix", isBogo: true, notes: "" },
+      { id: 72, name: "Glad Zipper Gallon Freezer Storage Bags", category: "Household & Baby", store: "Publix", isBogo: true, notes: "" },
+      { id: 73, name: "Arm & Hammer Liquid Hand Soap, Lavender Vanilla", category: "Household & Baby", store: "Publix", isBogo: false, notes: "" },
+      { id: 74, name: "Huggies Simply Clean Unscented Baby Wipes", category: "Household & Baby", store: "Publix", isBogo: false, notes: "" },
+      { id: 75, name: "Pampers Swaddlers Size 5 Diapers", category: "Household & Baby", store: "Publix", isBogo: false, notes: "" },
+      
+      // PET
+      { id: 76, name: "Rachael Ray Nutrish Weight Management Turkey & Pumpkin Dog Food", category: "Pet Food", store: "Publix", isBogo: true, notes: "" },
+      { id: 77, name: "Pero Family Farms Organic Snipped Green Beans", category: "Pet Food", store: "Publix", isBogo: true, notes: "" },
+    ];
+
+    function GroceryApp() {
+      const [groceries, setGroceries] = useState(() => {
+        const saved = localStorage.getItem('groceryList');
+        return saved ? JSON.parse(saved) : initialGroceries;
+      });
+      const [activeBogoItems, setActiveBogoItems] = useState([]);
+      const [isRecording, setIsRecording] = useState(false);
+      const [searchTerm, setSearchTerm] = useState('');
+      const [selectedCategory, setSelectedCategory] = useState('All');
+      const [showBogoOnly, setShowBogoOnly] = useState(false);
+      const [newItem, setNewItem] = useState({ name: '', category: 'Produce', store: 'Publix', notes: '' });
+      const [bogoInput, setBogoInput] = useState('');
+      const [mealSuggestions, setMealSuggestions] = useState('');
+      const [isLoadingMeals, setIsLoadingMeals] = useState(false);
+      const [apiKey, setApiKey] = useState(() => localStorage.getItem('anthropicApiKey') || '');
+      const [showApiKeyInput, setShowApiKeyInput] = useState(!localStorage.getItem('anthropicApiKey'));
+
+      const categories = ['All', 'Produce', 'Meat & Protein', 'Dairy & Cheese', 'Bread & Bakery', 'Frozen', 'Snacks & Crackers', 'Pantry & Cooking', 'Beverages & Wine', 'Household & Baby', 'Pet Food'];
+
+      useEffect(() => {
+        localStorage.setItem('groceryList', JSON.stringify(groceries));
+      }, [groceries]);
+
+      useEffect(() => {
+        if (apiKey) {
+          localStorage.setItem('anthropicApiKey', apiKey);
+        }
+      }, [apiKey]);
+
+      const addItem = () => {
+        if (!newItem.name) return;
+        const item = {
+          id: Date.now(),
+          ...newItem,
+          isBogo: false
+        };
+        setGroceries([...groceries, item]);
+        setNewItem({ name: '', category: 'Produce', store: 'Publix', notes: '' });
+      };
+
+      const deleteItem = (id) => {
+        setGroceries(groceries.filter(item => item.id !== id));
+      };
+
+      const startVoiceInput = () => {
+        if (!('webkitSpeechRecognition' in window)) {
+          alert('Voice recognition not supported in this browser. Try Chrome.');
+          return;
+        }
+
+        const recognition = new webkitSpeechRecognition();
+        recognition.continuous = false;
+        recognition.interimResults = false;
+
+        recognition.onstart = () => setIsRecording(true);
+        recognition.onend = () => setIsRecording(false);
+
+        recognition.onresult = (event) => {
+          const transcript = event.results[0][0].transcript;
+          setNewItem({ ...newItem, name: transcript });
+        };
+
+        recognition.start();
+      };
+
+      const highlightBogos = () => {
+        const items = bogoInput.toLowerCase().split('\n').filter(line => line.trim());
+        const matches = groceries
+          .filter(item => items.some(bogoItem => item.name.toLowerCase().includes(bogoItem.trim())))
+          .map(item => item.name);
+        setActiveBogoItems(matches);
+      };
+
+      const generateMealSuggestions = async () => {
+        if (!apiKey) {
+          alert('Please enter your Anthropic API key first');
+          setShowApiKeyInput(true);
+          return;
+        }
+
+        setIsLoadingMeals(true);
+        const bogoItems = groceries.filter(item => activeBogoItems.includes(item.name));
+        
+        try {
+          const response = await fetch('https://api.anthropic.com/v1/messages', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-api-key': apiKey,
+              'anthropic-version': '2023-06-01'
+            },
+            body: JSON.stringify({
+              model: 'claude-sonnet-4-20250514',
+              max_tokens: 1024,
+              messages: [{
+                role: 'user',
+                content: `Based on these items currently on BOGO at Publix, suggest 3-4 simple meal ideas:\n\n${bogoItems.map(item => `- ${item.name}`).join('\n')}\n\nKeep it practical and family-friendly. Format as a simple bulleted list.`
+              }]
+            })
+          });
+
+          const data = await response.json();
+          setMealSuggestions(data.content[0].text);
+        } catch (error) {
+          alert('Error generating meal suggestions. Check your API key.');
+          console.error(error);
+        } finally {
+          setIsLoadingMeals(false);
+        }
+      };
+
+      const exportInstacartList = () => {
+        const filtered = filteredGroceries();
+        const byStore = filtered.reduce((acc, item) => {
+          if (!acc[item.store]) acc[item.store] = [];
+          acc[item.store].push(item);
+          return acc;
+        }, {});
+
+        let output = '🛒 INSTACART ORDER LIST\n\n';
+        Object.entries(byStore).forEach(([store, items]) => {
+          output += `━━━ ${store.toUpperCase()} ━━━\n\n`;
+          items.forEach(item => {
+            const bogo = activeBogoItems.includes(item.name) ? ' ⭐ BOGO' : '';
+            output += `${item.name}${bogo}\n`;
+            if (item.notes) output += `  → ${item.notes}\n`;
+          });
+          output += '\n';
+        });
+
+        navigator.clipboard.writeText(output);
+        alert('✅ List copied to clipboard! Paste into Instacart notes or a text file.');
+      };
+
+      const filteredGroceries = () => {
+        return groceries.filter(item => {
+          const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase());
+          const matchesCategory = selectedCategory === 'All' || item.category === selectedCategory;
+          const matchesBogo = !showBogoOnly || activeBogoItems.includes(item.name);
+          return matchesSearch && matchesCategory && matchesBogo;
+        });
+      };
+
+      return (
+        <div className="min-h-screen p-6 max-w-7xl mx-auto">
+          <div className="bg-white rounded-lg shadow-lg p-6 mb-6">
+            <h1 className="text-4xl font-bold text-green-800 mb-2">🛒 Grocery Master List</h1>
+            <p className="text-gray-600">Manage your list • Highlight BOGOs • Get meal ideas</p>
+          </div>
+
+          {showApiKeyInput && (
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+              <h3 className="font-semibold text-blue-900 mb-2">🔑 Setup: Add your Anthropic API Key</h3>
+              <p className="text-sm text-blue-700 mb-3">Get your API key at <a href="https://console.anthropic.com" target="_blank" className="underline">console.anthropic.com</a></p>
+              <div className="flex gap-2">
+                <input
+                  type="password"
+                  value={apiKey}
+                  onChange={(e) => setApiKey(e.target.value)}
+                  placeholder="sk-ant-..."
+                  className="flex-1 px-3 py-2 border border-blue-300 rounded"
+                />
+                <button onClick={() => setShowApiKeyInput(false)} className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
+                  Save
+                </button>
+              </div>
+            </div>
+          )}
+
+          <div className="grid md:grid-cols-2 gap-6 mb-6">
+            <div className="bg-white rounded-lg shadow p-6">
+              <h2 className="text-xl font-bold mb-4 text-gray-800">➕ Add New Item</h2>
+              <div className="space-y-3">
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={newItem.name}
+                    onChange={(e) => setNewItem({ ...newItem, name: e.target.value })}
+                    onKeyPress={(e) => e.key === 'Enter' && addItem()}
+                    placeholder="Item name"
+                    className="flex-1 px-3 py-2 border border-gray-300 rounded"
+                  />
+                  <button
+                    onClick={startVoiceInput}
+                    className={`px-4 py-2 rounded text-white font-semibold ${isRecording ? 'recording' : 'bg-red-500 hover:bg-red-600'}`}
+                  >
+                    {isRecording ? '🎤 ...' : '🎤'}
+                  </button>
+                </div>
+                <select
+                  value={newItem.category}
+                  onChange={(e) => setNewItem({ ...newItem, category: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-300 rounded"
+                >
+                  {categories.filter(c => c !== 'All').map(cat => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
+                </select>
+                <select
+                  value={newItem.store}
+                  onChange={(e) => setNewItem({ ...newItem, store: e.target.value })}
+                  className="w-full px-3 py-2 border border-gray-300 rounded"
+                >
+                  <option value="Publix">Publix</option>
+                  <option value="Walmart">Walmart</option>
+                </select>
+                <input
+                  type="text"
+                  value={newItem.notes}
+                  onChange={(e) => setNewItem({ ...newItem, notes: e.target.value })}
+                  placeholder="Notes (optional)"
+                  className="w-full px-3 py-2 border border-gray-300 rounded"
+                />
+                <button onClick={addItem} className="w-full px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 font-semibold">
+                  Add Item
+                </button>
+              </div>
+            </div>
+
+            <div className="bg-white rounded-lg shadow p-6">
+              <h2 className="text-xl font-bold mb-4 text-gray-800">⭐ Highlight This Week's BOGOs</h2>
+              <p className="text-sm text-gray-600 mb-3">Paste items from the Publix weekly ad (one per line):</p>
+              <textarea
+                value={bogoInput}
+                onChange={(e) => setBogoInput(e.target.value)}
+                placeholder="Haagen-Dazs&#10;Chicken Breast&#10;Kerrygold Butter"
+                className="w-full px-3 py-2 border border-gray-300 rounded h-24 mb-3"
+              />
+              <button onClick={highlightBogos} className="w-full px-4 py-2 bg-yellow-500 text-white rounded hover:bg-yellow-600 font-semibold mb-3">
+                Highlight BOGOs
+              </button>
+              <button onClick={generateMealSuggestions} disabled={isLoadingMeals || activeBogoItems.length === 0} className="w-full px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700 font-semibold disabled:bg-gray-300">
+                {isLoadingMeals ? '🤖 Thinking...' : '🍽️ Get Meal Ideas from BOGOs'}
+              </button>
+              {mealSuggestions && (
+                <div className="mt-4 p-3 bg-purple-50 border border-purple-200 rounded text-sm whitespace-pre-line">
+                  {mealSuggestions}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="bg-white rounded-lg shadow p-6">
+            <div className="flex flex-wrap gap-3 mb-4 items-center">
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="🔍 Search items..."
+                className="flex-1 min-w-[200px] px-3 py-2 border border-gray-300 rounded"
+              />
+              <select
+                value={selectedCategory}
+                onChange={(e) => setSelectedCategory(e.target.value)}
+                className="px-3 py-2 border border-gray-300 rounded"
+              >
+                {categories.map(cat => (
+                  <option key={cat} value={cat}>{cat}</option>
+                ))}
+              </select>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={showBogoOnly}
+                  onChange={(e) => setShowBogoOnly(e.target.checked)}
+                  className="w-4 h-4"
+                />
+                <span className="text-sm font-medium">BOGO only</span>
+              </label>
+              <button onClick={exportInstacartList} className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 font-semibold">
+                📋 Copy Instacart List
+              </button>
+            </div>
+
+            <div className="space-y-2 max-h-[600px] overflow-y-auto">
+              {filteredGroceries().map((item, idx) => {
+                const isActiveBogo = activeBogoItems.includes(item.name);
+                return (
+                  <div
+                    key={item.id}
+                    className={`p-3 border rounded flex items-center justify-between ${isActiveBogo ? 'bogo-item border-yellow-400' : 'border-gray-200'}`}
+                  >
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-gray-800">{item.name}</span>
+                        {isActiveBogo && <span className="text-xs bg-yellow-500 text-white px-2 py-1 rounded font-bold">⭐ BOGO</span>}
+                        {item.isBogo && !isActiveBogo && <span className="text-xs bg-gray-200 text-gray-600 px-2 py-1 rounded">BOGO candidate</span>}
+                      </div>
+                      <div className="text-sm text-gray-600 mt-1">
+                        <span className="text-blue-600 font-medium">{item.store}</span>
+                        {' • '}
+                        <span className="text-gray-500">{item.category}</span>
+                        {item.notes && <span className="ml-2 italic">• {item.notes}</span>}
+                      </div>
+                    </div>
+                    <button onClick={() => deleteItem(item.id)} className="ml-4 px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600 text-sm">
+                      Delete
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.render(<GroceryApp />, document.getElementById('root'));
+  </script>
+</body>
+</html>
